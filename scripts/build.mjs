@@ -8,7 +8,7 @@ import { verifyTarget } from './verify-target.mjs';
 // An explicit allowlist keeps local .env, recordings and responses out of the binary.
 const assets = [
   'package.json', 'help.txt',
-  'src/alignment.mjs', 'src/chat.mjs', 'src/costs.mjs', 'src/job.mjs', 'src/options.mjs', 'src/reconcile.mjs',
+  'src/alignment.mjs', 'src/chat.mjs', 'src/config.mjs', 'src/costs.mjs', 'src/job.mjs', 'src/options.mjs', 'src/reconcile.mjs',
   'src/merge.mjs', 'src/mp3.mjs', 'src/stages.mjs', 'src/uploads.mjs',
   'src/speech.mjs', 'src/storage.mjs', 'src/summary.mjs',
   'prompts/base.txt', 'prompts/topics.txt', 'prompts/note.txt',

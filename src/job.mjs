@@ -92,7 +92,7 @@ function checkAccess(keys, names, opts) {
   if (!names.length || opts.dry) return;
   if (opts.offline) throw missing('A required response is unavailable offline. Inspect --dry-run --json.', 'CACHE_MISS');
   const absent = [...new Set(names)].filter(name => !keys[name]);
-  if (absent.length) throw usage('Set ' + absent.join(' and ') + ' in the environment or .env.', 'MISSING_KEY');
+  if (absent.length) throw usage('Set ' + absent.join(' and ') + ' via voice-notes config, the environment or .env.', 'MISSING_KEY');
 }
 
 function writeSource({ opts, paths }, rows) {

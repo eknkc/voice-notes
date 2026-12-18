@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve, parse } from 'node:path';
-import { parseArgs, parseEnv } from 'node:util';
+import { parseArgs } from 'node:util';
 import { SPEECH_MODELS } from './speech.mjs';
 import { SUMMARY_MODELS } from './summary.mjs';
 
@@ -24,20 +24,6 @@ const commands = ['transcribe', 'reconcile', 'summarize', 'process'];
 
 export function usage(message, code = 'USAGE') {
   return Object.assign(new Error(message), { code, exitCode: 2 });
-}
-
-export function readKeys() {
-  let env = {};
-  try {
-    env = parseEnv(readFileSync('.env', 'utf8'));
-  } catch (err) {
-    if (err.code !== 'ENOENT') throw usage('Cannot read .env in the current directory.', 'CONFIG');
-  }
-  const keys = {};
-  for (const key of ['OPENROUTER_API_KEY', 'SONIOX_API_KEY']) {
-    keys[key] = (process.env[key] ?? env[key] ?? '').trim();
-  }
-  return keys;
 }
 
 // Keep filenames portable and avoid Obsidian link delimiters and overlong paths.
@@ -76,6 +62,10 @@ export function options(args) {
   const { values: v, positionals: [command, file, ...rest], tokens } = parsed;
   if (v.version) return { version: true };
   if (!args.length || v.help || command === 'help') return { help: true };
+  if (command === 'config') {
+    if (args.length !== 1) throw usage('Run voice-notes config without arguments or options.');
+    return { command };
+  }
   if (!commands.includes(command)) throw usage('Expected a command. Run voice-notes --help.');
   const seen = new Set();
   for (const token of tokens) {

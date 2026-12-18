@@ -19,7 +19,7 @@ function setup(t) {
   const path = (...names) => join(cwd, ...names);
   const call = (args, env = {}, json = true) => {
     const result = spawnSync(process.execPath, ['--import', mockApi, entry, ...args, ...(json ? ['--json'] : [])],
-      { cwd, env, encoding: 'utf8', timeout: 10_000 });
+      { cwd, env: { HOME: cwd, USERPROFILE: cwd, ...env }, encoding: 'utf8', timeout: 10_000 });
     assert.ifError(result.error);
     assert.doesNotMatch(result.stdout + result.stderr, /from-dotenv|from-shell|Gizli konuşma|Sensitive provider data/);
     if (!json) return result;
@@ -449,4 +449,28 @@ test('both provider failures remain visible and no downstream job starts', t => 
   assert.deepEqual(result.events.filter(e => e.event === 'stage_failed').map(e => e.status).sort(), [429, 503]);
   assert.equal(result.last.unknownCostSteps, 2);
   assert.ok(!result.events.some(e => e.stage === 'summarize' || e.stage === 'reconcile'));
+});
+
+test('home keys are per-key fallbacks after the environment and local .env', t => {
+  const { path, call, keys } = setup(t);
+  mkdirSync(path('.config'));
+  const config = path('.config', 'voice-notes.json');
+  write(config, JSON.stringify({ OPENROUTER_API_KEY: 'from-shell', SONIOX_API_KEY: 'from-dotenv' }));
+  const run = (file, env) => {
+    write(path(file), file);
+    return call(['process', file], env);
+  };
+  assert.equal(run('home.mp3').status, 0);
+  write(config, JSON.stringify({ OPENROUTER_API_KEY: 'from-shell', SONIOX_API_KEY: 'wrong' }));
+  write(path('.env'), 'SONIOX_API_KEY=from-dotenv');
+  assert.equal(run('mixed.mp3').status, 0);
+  assert.equal(run('empty.mp3', { OPENROUTER_API_KEY: '' }).last.code, 'MISSING_KEY');
+  write(path('.env'), 'SONIOX_API_KEY=');
+  assert.equal(run('blank.mp3').last.code, 'MISSING_KEY');
+  write(config, 'from-shell invalid JSON');
+  assert.equal(run('bad.mp3').last.code, 'CONFIG');
+  keys();
+  assert.equal(run('override.mp3', shell).status, 0);
+  assert.equal(call(['config'], {}, false).status, 2);
+  assert.equal(call(['config', '--dry-run']).status, 2);
 });

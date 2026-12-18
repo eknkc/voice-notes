@@ -27,7 +27,21 @@ For a recording already transcribed and corrected by hand, replace the command w
 
 ## Configuration
 
-Use the environment or a [local .env](.env.example) in the **working directory**. An existing environment variable takes precedence, including an explicitly empty value. Only the two variables below are loaded.
+Run this once to use the same keys across projects.
+
+```sh
+npx github:eknkc/voice-notes config
+```
+
+Paste each key at the hidden prompt. Press Enter to keep a saved key or skip an unset one. Ctrl+C cancels both changes. The CLI saves the keys in plain text in `~/.config/voice-notes.json` (mode `0600` on Unix). Keep this file private. To remove a key, delete its entry from the JSON file.
+
+The CLI looks up each key independently, in this order.
+
+1. Environment variable
+2. [`.env`](.env.example) in the current working directory
+3. `~/.config/voice-notes.json`, using the same key names
+
+An explicitly empty variable disables fallback for that key. If you copy `.env.example`, remove unused lines to inherit saved keys. The setup command only edits the JSON file and never copies environment values into it.
 
 | Key | Used for |
 | --- | --- |

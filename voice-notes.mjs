@@ -3,7 +3,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { formatStep, formatTotal, totals } from './src/costs.mjs';
 import { runJob } from './src/job.mjs';
-import { options, readKeys } from './src/options.mjs';
+import { configure, readKeys } from './src/config.mjs';
+import { options } from './src/options.mjs';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -74,6 +75,7 @@ async function main() {
     const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
     return log('version', { text: 'voice-notes ' + version, version });
   }
+  if (opts.command === 'config') return configure(controller);
   const keys = readKeys();
   if (!opts.inbox) {
     const result = await execute(opts, keys);

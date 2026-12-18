@@ -1,6 +1,7 @@
 voice-notes  ·  Turn MP3 recordings into source-linked Obsidian notes
 
 QUICK START
+  voice-notes config
   voice-notes process "Trip.mp3" --json
   voice-notes process "Trip.mp3" --dry-run --json
   voice-notes process --pending --inbox ./inbox --out ./recordings --json
@@ -10,6 +11,11 @@ QUICK START
   Markdown files together. Repeating the same command reuses saved responses.
 
 COMMANDS
+  config
+      Enter both API keys interactively with hidden input. Enter keeps or
+      skips a key. Ctrl+C cancels. Stores plain text in ~/.config/voice-notes.json
+      with owner-only permissions on Unix.
+
   process FILE.mp3
       Run transcription, local reconciliation and summarization. Default
       speech models are Microsoft MAI-Transcribe 2.5 via OpenRouter and
@@ -73,8 +79,9 @@ EXAMPLES
 KEYS AND PRIVACY
   OPENROUTER_API_KEY    MAI, Scribe and all new summaries.
   SONIOX_API_KEY        Soniox transcription.
-  Set keys in the environment or in .env in the current working directory.
-  Environment values win. Cached responses need no key. Never pass secrets
+  Each key uses the environment first, then .env in the working directory,
+  then ~/.config/voice-notes.json. Empty values block fallback.
+  Cached responses need no key. Never pass secrets
   on the command line. A short new recording normally incurs three paid
   requests. Long recordings can require more transcription requests.
   Speech services receive audio. OpenRouter chat receives numbered transcript
