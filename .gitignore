@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.DS_Store
+node_modules/
+dist/
+inbox/
+recordings/
+.voice-notes/
+*.[mM][pP]3
+*.log

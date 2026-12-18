@@ -1,0 +1,132 @@
+voice-notes  ·  Turn MP3 recordings into source-linked Obsidian notes
+
+QUICK START
+  voice-notes process "Trip.mp3" --json
+  voice-notes process "Trip.mp3" --dry-run --json
+  voice-notes process --pending --inbox ./inbox --out ./recordings --json
+
+  For an agent, use process with --json. Check the exit code, then read the
+  final result.files.summary and result.files.transcript paths. Keep those
+  Markdown files together. Repeating the same command reuses saved responses.
+
+COMMANDS
+  process FILE.mp3
+      Run transcription, local reconciliation and summarization. Default
+      speech models are Microsoft MAI-Transcribe 2.5 via OpenRouter and
+      Soniox async v6. They run concurrently. A single --provider skips
+      reconciliation.
+
+  process --pending [--inbox DIR]
+      Scan ./inbox or DIR once, in filename order. Process regular MP3 files
+      in this directory only. Skip hidden files and symlinks. Reuse finished
+      stages, continue after individual failures and leave originals in place.
+      Supply a directory that contains only recordings ready for upload.
+
+  transcribe FILE.mp3
+      Save raw timed responses and one Markdown transcript per provider.
+      Generates no summary. Use --provider soniox for Soniox alone.
+
+  reconcile FILE.mp3
+      Read cached MAI and Soniox for this recording and language. Align timed
+      words, preserve MAI wording and apply supported speaker changes. Save a
+      transcript and a review JSON with differences, including number variants.
+      Runs locally. Use transcribe first. No model guesses missing words.
+
+  summarize FILE.mp3 | FILE.md | FILE.txt
+      For MP3, read the existing reconciled transcript. Use --provider mai,
+      soniox or scribe for a single transcribe result. Match --out, --language
+      and --name from the earlier command. Never uploads audio.
+      For Markdown or Plaud text, supply one timestamped turn per paragraph,
+      with the speech on the following line and blank lines between turns.
+      Both "00:00:03 Speaker 1" and "**00:00:03 · Speaker 1**" are accepted.
+
+OPTIONS
+  -o, --out DIR         Output and private cache root (default ./recordings).
+  --name TEXT           Short label for one input. Default uses the filename
+                        and a content hash. Avoid Obsidian link punctuation.
+  --provider NAME       both (MAI + Soniox, default), mai, soniox or scribe
+                        (ElevenLabs Scribe v2 via OpenRouter).
+  --language CODE       Two-letter speech hint (default tr), or auto to omit.
+                        Summary prose follows the spoken language either way.
+  --model MODEL         sol (default, openai/gpt-6.2-sol), opus
+                        (anthropic/claude-opus-5.5) or a full OpenRouter ID.
+  --prompt STYLE        topics (detailed, default), note, journal, brief, or
+                        a trusted local style file appended to the base prompt.
+  --import-raw DIR      Read missing responses from DIR/mai.json, soniox.json
+                        or scribe.json for transcribe or process. Require a
+                        matching source hash, model and hint. No audio uploads.
+  --dry-run             Show planned stages and paths. No writes or API calls.
+  --offline             Fail on any missing paid response. No API calls.
+  --json                Emit one JSON event per line to stdout (NDJSON).
+  -h, --help            Print this reference. Also available as help.
+  -v, --version         Print the version.
+
+EXAMPLES
+  voice-notes transcribe "Trip.mp3"
+  voice-notes reconcile "Trip.mp3"
+  voice-notes summarize "Trip.mp3" --model opus --prompt journal
+  voice-notes summarize "edited transcript.md" --prompt topics --json
+  voice-notes process "Memo.mp3" --provider soniox --language auto
+  voice-notes process "Meeting.mp3" --language en --out ./work --name Sync
+  voice-notes process "Meeting.mp3" --language en --out ./work --name Sync --offline
+
+KEYS AND PRIVACY
+  OPENROUTER_API_KEY    MAI, Scribe and all new summaries.
+  SONIOX_API_KEY        Soniox transcription.
+  Set keys in the environment or in .env in the current working directory.
+  Environment values win. Cached responses need no key. Never pass secrets
+  on the command line. A short new recording normally incurs three paid
+  requests. Long recordings can require more transcription requests.
+  Speech services receive audio. OpenRouter chat receives numbered transcript
+  turns with prompts. The Soniox job and upload are deleted on a best-effort
+  basis. Logs include paths. Protect the cache, notes, reports and log files.
+
+LONG RECORDINGS AND RECOVERY
+  MAI and Scribe automatically split MP3s over 10 MB on frame boundaries.
+  Each part overlaps the next by about 12 seconds, which adds some billable
+  audio. The CLI merges words on the original timeline. Soniox receives the
+  whole recording. Use --dry-run to see part sizes and times without uploads.
+  If one provider fails, the CLI waits for the other, saves successful work
+  and exits with an error before reconciliation or summarization. Repeat the
+  same command to reuse finished parts and provider results. A 413 response
+  on a large OpenRouter upload triggers a retry with smaller parts.
+
+OUTPUT AND REPEATS
+  DIR/<name>-<hash>/notes/          Markdown with linked transcript block IDs
+  DIR/<name>-<hash>/transcripts/    Provider transcripts and review JSON
+  DIR/.voice-notes/                 Private response cache and job locks
+  The detailed note uses English metadata and callout labels. Headings, prose
+  and unassigned tasks follow the conversation. Tasks appear only for pending
+  work. Links jump to transcript blocks. Review important facts against audio.
+  Reuse the same --out directory for retries. Changing language can require
+  fresh transcription. Changing model or prompt can require a new summary.
+  Existing edits are protected. For a different version choose another --name.
+  To summarize a corrected transcript directly, pass its .md path to summarize.
+
+COSTS
+  Costs are USD for this run. Each completed step shows costUsd and costSource
+  (reported, estimated, free or unknown). Cached results, imports, local work,
+  skipped files and dry runs cost zero. A dry run does not predict spending.
+  Soniox uses the matching usage log entry when available, otherwise a labeled
+  estimate based on audio duration at about $0.10/hour.
+  Each job and batch reports totalCostUsd, reportedCostUsd, estimatedCostUsd
+  and unknownCostSteps. Totals include estimates and any charges reported
+  before a failure. If a price is unknown, totalCostUsd is null and the two
+  subtotals remain available. Batch totals already include individual jobs.
+
+LOGS AND EXIT CODES
+  Human output puts progress on stderr and absolute output paths on stdout.
+  With --json parse each stdout line separately. Events include job_start,
+  stage_start, stage_done, stage_failed, plan, error and result. Logs from
+  different providers can interleave. Part numbers start at 1. Transcription
+  failures include failedProviders and savedTranscripts. Stage actions distinguish
+  request, import, cached and local. A dry run returns proposed paths, which
+  may not exist.
+  A successful single result has ok=true and files.summary, files.transcript,
+  files.review and/or files.transcripts as applicable. A failure ends in an
+  error with code and message. HTTP_ERROR includes numeric status and the
+  active stage. Batch emits job_done or error per attempted file, then result
+  with succeeded, skipped, failed and unattempted counts. An interrupt counts
+  the active job as failed and the remaining files as unattempted. Already
+  complete jobs have skipped=true on job_done. An empty inbox succeeds.
+  0 success    1 job or batch failure    2 usage or configuration    130 interrupted

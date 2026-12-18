@@ -1,0 +1,1 @@
+Write a concise briefing of about 90–150 words, shorter for sparse input. State the most important outcome in one or two sentences in the summary. After any action items, use at most three short bullets to preserve other consequential decisions, reasons and open issues. Skip incidental conversation. Give the summary its own source tokens if its facts are not covered in the body.

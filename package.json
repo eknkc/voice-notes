@@ -1,0 +1,20 @@
+{
+  "name": "voice-notes",
+  "version": "1.0.0",
+  "description": "Transcribe MP3s and create source-linked Obsidian notes",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eknkc/voice-notes.git"
+  },
+  "private": true,
+  "type": "module",
+  "bin": { "voice-notes": "./voice-notes.mjs" },
+  "files": ["voice-notes.mjs", "src/*.mjs", "prompts/*.txt", "help.txt"],
+  "engines": { "node": ">=22.0.0" },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "build": "node scripts/build.mjs",
+    "start": "node voice-notes.mjs"
+  }
+}
