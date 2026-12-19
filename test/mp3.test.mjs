@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { splitMp3 } from '../src/mp3.mjs';
+import { mp3Duration, splitMp3 } from '../src/mp3.mjs';
 
 // MPEG-2, Layer III, 16 kHz mono. 36 ms per frame.
 function frame(id, bitrateIndex = 4, padded = false) {
@@ -17,6 +17,7 @@ test('drops file-level tags and balances CBR slices with overlapping frames', ()
   footer.write('TAG');
   const audio = Buffer.concat(Array.from({ length: 28 }, (_, i) => frame(i + 1)));
   const tagged = Buffer.concat([header, Buffer.alloc(128), info, audio, footer]);
+  assert.equal(mp3Duration(tagged), 1.008);
   const parts = splitMp3(tagged, { maxBytes: 12 * 144, overlapSeconds: 0.072 });
   assert.equal(parts.length, 3);
   const expected = [[0, 11], [9, 20], [18, 28]];
@@ -30,6 +31,7 @@ test('drops file-level tags and balances CBR slices with overlapping frames', ()
 test('respects simultaneous duration and byte ceilings for VBR including padding', () => {
   const frames = Array.from({ length: 200 }, (_, i) => frame(i, i < 70 ? 1 : (i % 7) + 1, i % 3 === 0));
   const input = Buffer.concat(frames);
+  assert.equal(mp3Duration(input), 7.2);
   const parts = splitMp3(input, { maxSeconds: 1, maxBytes: 2700, overlapSeconds: 0.108 });
   let previousEnd = 0;
   for (const { audio, start, end } of parts) {
@@ -66,7 +68,10 @@ test('rejects damaged or unsupported data and never skips an unrecognized gap', 
     Buffer.concat([frame(1), Buffer.alloc(8), frame(2)]),
     Buffer.concat([frame(1), frame(2).subarray(0, 30)]),
     Buffer.concat([frame(1), Buffer.from([0xff, 0xfb, 0x90, 0]), Buffer.alloc(413)]),
-  ]) assert.throws(() => splitMp3(invalid), { code: 'INVALID_MP3' });
+  ]) {
+    assert.equal(mp3Duration(invalid), undefined);
+    assert.throws(() => splitMp3(invalid), { code: 'INVALID_MP3' });
+  }
   assert.throws(() => splitMp3(frame(1), { maxBytes: 100 }), /overlap/);
   assert.throws(() => splitMp3(frame(1), { overlapSeconds: -1 }), /Invalid MP3/);
 });

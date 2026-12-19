@@ -72,6 +72,8 @@ voice-notes summarize "Trip.mp3"
 
 The Obsidian note uses English metadata and callout titles. Its title, sections and unassigned tasks follow the conversation language. The renderer checks source markers and rejects numbered speaker assignments in tasks. Language choice, task selection and the interpretation of uncertain words still depend on the model. Keep the paired Markdown files together. Timestamp links jump to the cited turn in the transcript.
 
+For MP3 inputs, the summary frontmatter includes the full recording duration, for example `duration: "00:43:12"`. The CLI measures the original audio frames, including silence, and rounds to the nearest second. It omits this field for text transcripts and MP3s it can't measure.
+
 ## Long recordings and partial failures
 
 Use the same `process` command for long MP3s. Preview the upload plan with `--dry-run --json`. For MP3s over 10 MB, the CLI automatically splits MAI and Scribe requests into parts of up to 10 MB or 37½ minutes each, whichever limit comes first. This keeps the base64 payload down. The CLI reads MP3 frames directly, without re-encoding, writing audio clips or requiring FFmpeg.

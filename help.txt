@@ -105,6 +105,7 @@ OUTPUT AND REPEATS
   The detailed note uses English metadata and callout labels. Headings, prose
   and unassigned tasks follow the conversation. Tasks appear only for pending
   work. Links jump to transcript blocks. Review important facts against audio.
+  MP3 summaries include duration (HH:MM:SS) when the audio can be measured.
   Reuse the same --out directory for retries. Changing language can require
   fresh transcription. Changing model or prompt can require a new summary.
   Existing edits are protected. For a different version choose another --name.

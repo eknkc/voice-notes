@@ -27,8 +27,9 @@ function skipId3(bytes) {
 
 // Keep every complete audio frame. Resynchronizing after a corrupt frame
 // would silently drop speech and shift every subsequent timestamp.
-function indexFrames(bytes) {
-  const offsets = [];
+function scanFrames(bytes, { index = false } = {}) {
+  const offsets = index ? [] : undefined;
+  let count = 0;
   let offset = skipId3(bytes);
   let end = bytes.length;
   if (end >= 128 && bytes.toString('latin1', end - 128, end - 125) === 'TAG') end -= 128;
@@ -60,12 +61,23 @@ function indexFrames(bytes) {
         continue;
       }
     }
-    offsets.push(offset);
+    offsets?.push(offset);
+    count++;
     offset += length;
   }
-  if (!offsets.length) invalid('No audio frames found.', offset);
-  offsets.push(end);
-  return { offsets, samples, rate };
+  if (!count) invalid('No audio frames found.', offset);
+  offsets?.push(end);
+  return { count, samples, rate, offsets };
+}
+
+export function mp3Duration(bytes) {
+  try {
+    const { count, samples, rate } = scanFrames(bytes);
+    return count * samples / rate;
+  } catch (error) {
+    // Providers can accept files that our stricter splitter cannot index.
+    if (error.code !== 'INVALID_MP3') throw error;
+  }
 }
 
 function lowerBound(offsets, value) {
@@ -84,8 +96,7 @@ function lowerBound(offsets, value) {
 export function splitMp3(bytes, { maxBytes = 10_000_000, maxSeconds = 2250, overlapSeconds = 12 } = {}) {
   if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0 || !Number.isFinite(maxSeconds) || maxSeconds <= 0
       || !Number.isFinite(overlapSeconds) || overlapSeconds < 0) throw new RangeError('Invalid MP3 split limits');
-  const { offsets, samples, rate } = indexFrames(bytes);
-  const count = offsets.length - 1;
+  const { count, samples, rate, offsets } = scanFrames(bytes, { index: true });
   const maxFrames = Math.floor(maxSeconds * rate / samples);
   const overlap = Math.round(overlapSeconds * rate / samples);
   const part = (from, to) => ({

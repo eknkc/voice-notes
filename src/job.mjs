@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join, parse } from 'node:path';
 import { complete } from './chat.mjs';
+import { mp3Duration } from './mp3.mjs';
 import { safeLabel, usage } from './options.mjs';
 import { reconcile } from './reconcile.mjs';
 import { SPEECH_MODELS } from './speech.mjs';
@@ -175,7 +176,7 @@ function readSource(opts, paths, bytes) {
   return parseTranscript(readFileSync(file, 'utf8'));
 }
 
-async function summarize(ctx, rows) {
+async function summarize(ctx, rows, bytes) {
   const { opts, paths, keys, log, signal } = ctx;
   const { modelId, style, styleText } = opts.summary;
   const payload = rows && summaryPayload(rows, modelId, styleText);
@@ -192,9 +193,12 @@ async function summarize(ctx, rows) {
   if (rows && !cached && existsSync(paths.note)) throw conflict(paths.note);
   if (opts.dry) return log('plan', fields);
   if (!cached) checkAccess(keys, [router], opts);
+  const duration = opts.isText ? undefined : mp3Duration(bytes);
   await runStage(ctx, fields, async onCost => {
     const answer = cached ? readJSON(cache) : await complete(payload, keys[router], signal, onCost);
-    const rendered = renderSummary(answer.text, rows, { model: answer.model, style, sourceTitle: paths.sourceTitle });
+    const rendered = renderSummary(answer.text, rows, {
+      model: answer.model, style, sourceTitle: paths.sourceTitle, duration,
+    });
     if (!cached) save(cache, answer);
     // A checked task or handwritten addition must survive repeated agent runs.
     const edited = previous && existsSync(paths.note) && readFileSync(paths.note, 'utf8') !== rendered;
@@ -228,7 +232,7 @@ export async function runJob(opts, { keys, log, signal, costs = [] }) {
     } else {
       rows = await speechStages(ctx, bytes, sha);
     }
-    if (opts.summary) await summarize(ctx, rows);
+    if (opts.summary) await summarize(ctx, rows, bytes);
     if (!opts.dry && marker) save(marker, { complete: true });
     return result;
   }

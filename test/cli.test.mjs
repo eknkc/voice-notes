@@ -71,6 +71,7 @@ test('full flow loads cwd .env with shell precedence, links notes and preserves 
   assert.ok(existsSync(files.review));
   assert.match(read(files.transcript), /\^t1/);
   assert.match(read(files.summary), /\[\[Çalışma 1-[a-f0-9]+ - Transcript#\^t1\|00:00\]\]/u);
+  assert.doesNotMatch(read(files.summary), /^duration:/m);
   const stages = first.events.filter(e => e.event === 'stage_done');
   assert.deepEqual(stages.map(e => e.costUsd), [0.01, 0.0001023, 0, 0.02]);
   assert.deepEqual(stages.map(e => e.costSource), ['reported', 'reported', 'free', 'reported']);
@@ -101,7 +102,7 @@ test('full flow loads cwd .env with shell precedence, links notes and preserves 
 
 test('stage preflight, local reconciliation, alternate models and resumable API errors', t => {
   const { path, call, keys, requests } = setup(t);
-  write(path('a.mp3'), 'a');
+  write(path('a.mp3'), recording(1660)); // 59.76 seconds, including trailing silence.
   assert.equal(call(['reconcile', 'a.mp3']).last.code, 'MISSING_STAGE');
   assert.equal(call(['summarize', 'a.mp3']).last.code, 'MISSING_STAGE');
   assert.equal(call(['process', 'a.mp3'], shell).last.code, 'MISSING_KEY');
@@ -125,7 +126,10 @@ test('stage preflight, local reconciliation, alternate models and resumable API 
   const retry = call(args, shell);
   assert.equal(retry.status, 0);
   assert.match(read(retry.last.files.summary), /claude-opus-5.5/);
-  assert.equal(call(['process', ...args.slice(1), '--offline']).status, 0);
+  assert.match(read(retry.last.files.summary), /^duration: "00:01:00"$/m);
+  const repeat = call(['process', ...args.slice(1), '--offline']);
+  assert.equal(repeat.status, 0);
+  assert.equal(repeat.events.find(e => e.event === 'stage_done' && e.stage === 'summarize').edited, false);
   assert.equal(requests().filter(line => line.endsWith('/chat/completions')).length, 3);
   assert.equal(requests().filter(line => line.endsWith('/audio/transcriptions')).length, 1);
 });
@@ -216,6 +220,7 @@ test('direct Plaud transcript and custom prompt, conflicts are reported before a
   const result = call(args, shell);
   assert.equal(result.status, 0);
   assert.match(read(result.last.files.summary), /vendor\/custom/);
+  assert.doesNotMatch(read(result.last.files.summary), /^duration:/m);
   write(path('custom.txt'), 'Revised');
   assert.equal(call([...args, '--dry-run']).last.code, 'CONFLICT');
   assert.equal(call(args, shell).last.code, 'CONFLICT');
@@ -383,7 +388,7 @@ test('long recordings split before upload, cache partial results and resume just
   assert.equal(retried.last.totalCostUsd, 0.03);
   assert.equal(requests().filter(line => line.endsWith('/files')).length, 1);
   assert.equal(requests().filter(line => line.endsWith('/audio/transcriptions')).length, 3);
-  assert.ok(existsSync(retried.last.files.summary));
+  assert.match(read(retried.last.files.summary), /^duration: "00:43:12"$/m);
   assert.match(read(retried.last.files.transcript), /00:21:30/);
   assert.equal(call([...args, '--offline']).last.totalCostUsd, 0);
 });

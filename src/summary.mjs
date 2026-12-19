@@ -107,7 +107,7 @@ function validateTask(line) {
   }
 }
 
-export function renderSummary(text, rows, { model, style, sourceTitle }) {
+export function renderSummary(text, rows, { model, style, sourceTitle, duration }) {
   const body = text.trim().replaceAll('\r\n', '\n');
   if (!/^# \S/.test(body) || !/^> \[!(?:summary|abstract)\]/m.test(body)) {
     throw new Error('Expected a Markdown title and Summary callout');
@@ -156,6 +156,7 @@ export function renderSummary(text, rows, { model, style, sourceTitle }) {
   if (todoSeen && !taskSeen) throw new Error('Empty Action items callout');
   if (!cited) throw new Error('Missing sources in summary');
   const properties = { model, prompt: style, source: `[[${sourceTitle}]]` };
+  if (duration != null) properties.duration = clock(Math.round(duration));
   const frontmatter = Object.entries(properties).map(([key, value]) => `${key}: ${JSON.stringify(value)}`);
   return ['---', 'tags:', '  - voice-note', ...frontmatter, '---', '', ...output, ''].join('\n');
 }
